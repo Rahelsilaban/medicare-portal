@@ -87,11 +87,11 @@ return [
     */
 
     'prefix' => 'api/v1/auth',
-'views' => false,
-'features' => [
-    Features::registration(),
-    Features::resetPasswords(),
-],
+    'views' => false,
+    'features' => [
+        Features::registration(),
+        Features::resetPasswords(),
+    ],
 
     'domain' => null,
 

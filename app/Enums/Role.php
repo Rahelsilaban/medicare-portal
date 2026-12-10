@@ -2,7 +2,8 @@
 
 namespace App\Enums;
 
-enum Role: string {
+enum Role: string
+{
     case Patient = 'patient';
     case Doctor = 'doctor';
     case Admin = 'admin';
