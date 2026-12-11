@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Auth\EmailOtpController;
+use App\Http\Controllers\Api\V1\DoctorController;
 use App\Http\Controllers\Api\V1\Patient\ProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -20,10 +21,21 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:otp-verify');
     });
 
-   Route::prefix('patient')
-    ->middleware(['auth:sanctum', 'verified', 'role:patient'])
-    ->group(function () {
-        Route::get('profile', [ProfileController::class, 'show']);
-        Route::put('profile', [ProfileController::class, 'update']);
-    });
+    Route::prefix('patient')
+        ->middleware(['auth:sanctum', 'verified', 'role:patient'])
+        ->group(function () {
+            Route::get('profile', [ProfileController::class, 'show']);
+            Route::put('profile', [ProfileController::class, 'update']);
+        });
+
+    // Route Doctor
+    Route::middleware(['auth:sanctum', 'verified', 'role:patient'])
+        ->group(function () {
+            Route::get('doctors', [DoctorController::class, 'index'])
+                ->name('api.v1.doctors.index');
+
+            Route::get('doctors/{doctor}/slots', [DoctorController::class, 'slots'])
+                ->whereNumber('doctor')
+                ->name('api.v1.doctors.slots');
+        });
 });

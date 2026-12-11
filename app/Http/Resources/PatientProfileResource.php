@@ -18,15 +18,15 @@ class PatientProfileResource extends JsonResource
             // NIK ditampilkan dalam bentuk tersamarkan.
             'nik' => $this->nik
                 ? substr($this->nik, 0, 4)
-                    . str_repeat('*', 8)
-                    . substr($this->nik, -4)
+                    .str_repeat('*', 8)
+                    .substr($this->nik, -4)
                 : null,
 
             // Phone juga ditampilkan secara tersamarkan.
             'phone' => $this->user?->phone
                 ? substr($this->user->phone, 0, 4)
-                    . '****'
-                    . substr($this->user->phone, -4)
+                    .'****'
+                    .substr($this->user->phone, -4)
                 : null,
 
             'birth_date' => $this->birth_date,

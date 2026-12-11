@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Role;
 use Closure;
 use Illuminate\Http\Request;
-use App\Enums\Role;
 use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
@@ -16,7 +16,7 @@ class RoleMiddleware
     ): Response {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             abort(401, 'Unauthenticated.');
         }
 
@@ -25,7 +25,7 @@ class RoleMiddleware
             $roles
         );
 
-        if (!in_array($user->role instanceof Role ? $user->role->value : $user->role, $allowedRoles, true)) {
+        if (! in_array($user->role instanceof Role ? $user->role->value : $user->role, $allowedRoles, true)) {
             abort(403, 'You are not authorized to access this resource.');
         }
 

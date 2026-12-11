@@ -15,11 +15,16 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
+        // Membuat akun test.
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
+        ]);
+
+        // Menjalankan seeder data dokter.
+        $this->call([
+            SpecializationSeeder::class,
+            DoctorSeeder::class,
         ]);
     }
 }
