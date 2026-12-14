@@ -53,4 +53,10 @@ class Doctor extends Model
     {
         return $query->where('is_active', true);
     }
+
+    public function appointments(): HasMany
+    {
+    return $this->hasMany(Appointment::class);
+    }
+
 }
