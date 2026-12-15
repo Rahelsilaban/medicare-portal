@@ -30,13 +30,17 @@ class AppointmentBookingTest extends TestCase
         $this->travelTo(Carbon::parse(self::MONDAY.' 07:00:00'));
 
         $this->doctor = Doctor::factory()->create();
-        DoctorSchedule::factory()->create(['doctor_id' => $this->doctor->id]); // Senin 08:00-12:00, 30 menit
+
+        DoctorSchedule::factory()->create([
+            'doctor_id' => $this->doctor->id,
+        ]);
     }
 
     private function actingAsPatient(): Patient
     {
         $user = User::factory()->create(['role' => 'patient']);
         $patient = Patient::factory()->for($user)->create();
+
         Sanctum::actingAs($user);
 
         return $patient;
@@ -44,7 +48,7 @@ class AppointmentBookingTest extends TestCase
 
     private function book(string $time): TestResponse
     {
-        return $this->postJson('/api/v1/appointments', [
+        return $this->postJson('/api/v1/patient/appointments', [
             'doctor_id' => $this->doctor->id,
             'slot_start' => self::MONDAY.' '.$time,
             'complaint' => 'Demam 2 hari',
@@ -67,12 +71,13 @@ class AppointmentBookingTest extends TestCase
             'patient_id' => $patient->id,
             'doctor_id' => $this->doctor->id,
             'slot_lock' => self::MONDAY.' 08:00:00',
-            'appointment_date' => self::MONDAY,
+            'appointment_date' => self::MONDAY.' 00:00:00',
             'status' => 'booked',
         ]);
 
-        // keluhan tersimpan terenkripsi, bukan teks polos
-        $this->assertDatabaseMissing('appointments', ['complaint' => 'Demam 2 hari']);
+        $this->assertDatabaseMissing('appointments', [
+            'complaint' => 'Demam 2 hari',
+        ]);
     }
 
     #[Test]
@@ -102,11 +107,15 @@ class AppointmentBookingTest extends TestCase
     #[Test]
     public function database_rejects_duplicate_slot_lock(): void
     {
-        Appointment::factory()->create(['doctor_id' => $this->doctor->id]);
+        Appointment::factory()->create([
+            'doctor_id' => $this->doctor->id,
+        ]);
 
         $this->expectException(UniqueConstraintViolationException::class);
 
-        Appointment::factory()->create(['doctor_id' => $this->doctor->id]);
+        Appointment::factory()->create([
+            'doctor_id' => $this->doctor->id,
+        ]);
     }
 
     #[Test]
@@ -135,16 +144,22 @@ class AppointmentBookingTest extends TestCase
     public function cancelled_slot_can_be_booked_again(): void
     {
         $this->actingAsPatient();
-        $id = $this->book('08:00:00')->assertCreated()->json('data.id');
 
-        $this->patchJson("/api/v1/appointments/{$id}/cancel")
+        $id = $this->book('10:00:00')
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->patchJson("/api/v1/patient/appointments/{$id}/cancel")
             ->assertOk()
             ->assertJsonPath('data.status', 'cancelled');
 
-        $this->assertDatabaseHas('appointments', ['id' => $id, 'slot_lock' => null]);
+        $this->assertDatabaseHas('appointments', [
+            'id' => $id,
+            'slot_lock' => null,
+        ]);
 
         $this->actingAsPatient();
-        $this->book('08:00:00')->assertCreated();
+        $this->book('10:00:00')->assertCreated();
 
         $this->assertDatabaseCount('appointments', 2);
     }
@@ -153,12 +168,20 @@ class AppointmentBookingTest extends TestCase
     public function other_patient_cannot_cancel_appointment(): void
     {
         $this->actingAsPatient();
-        $id = $this->book('08:00:00')->assertCreated()->json('data.id');
+
+        $id = $this->book('08:00:00')
+            ->assertCreated()
+            ->json('data.id');
 
         $this->actingAsPatient();
-        $this->patchJson("/api/v1/appointments/{$id}/cancel")->assertNotFound();
 
-        $this->assertDatabaseHas('appointments', ['id' => $id, 'status' => 'booked']);
+        $this->patchJson("/api/v1/patient/appointments/{$id}/cancel")
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('appointments', [
+            'id' => $id,
+            'status' => 'booked',
+        ]);
     }
 
     #[Test]
@@ -170,7 +193,7 @@ class AppointmentBookingTest extends TestCase
         $this->actingAsPatient();
         $this->book('09:00:00')->assertCreated();
 
-        $this->getJson('/api/v1/appointments')
+        $this->getJson('/api/v1/patient/appointments')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.slot_start', self::MONDAY.' 09:00:00');
@@ -179,7 +202,9 @@ class AppointmentBookingTest extends TestCase
     #[Test]
     public function user_without_patient_profile_gets_403(): void
     {
-        Sanctum::actingAs(User::factory()->create(['role' => 'patient']));
+        Sanctum::actingAs(
+            User::factory()->create(['role' => 'patient'])
+        );
 
         $this->book('08:00:00')->assertForbidden();
     }

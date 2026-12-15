@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
+use App\Http\Requests\RescheduleAppointmentRequest;
 
 class AppointmentController extends Controller
 {
@@ -67,4 +68,16 @@ class AppointmentController extends Controller
 
         return $patient;
     }
+
+    public function reschedule(RescheduleAppointmentRequest $request, Appointment $appointment): AppointmentResource
+{
+    Gate::authorize('reschedule', $appointment);
+
+    $newStart = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $request->validated('slot_start'));
+
+    $this->appointmentService->reschedule($appointment, $newStart);
+
+    return AppointmentResource::make($appointment->load(self::RELATIONS));
+}
+
 }

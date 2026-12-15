@@ -16,12 +16,7 @@ class AppointmentService
 
     public function book(Patient $patient, Doctor $doctor, CarbonImmutable $slotStart, ?string $complaint): Appointment
     {
-        $slot = collect($this->slotService->availableSlots($doctor, $slotStart))
-            ->firstWhere('start_at', $slotStart->format('Y-m-d H:i:s'));
-
-        if ($slot === null) {
-            throw new SlotUnavailableException('Slot tidak tersedia.');
-        }
+        $slot = $this->findSlot($doctor, $slotStart);
 
         try {
             return Appointment::query()->create([
@@ -39,6 +34,24 @@ class AppointmentService
         }
     }
 
+    public function reschedule(Appointment $appointment, CarbonImmutable $newStart): Appointment
+    {
+        $slot = $this->findSlot($appointment->doctor, $newStart);
+
+        try {
+            $appointment->update([
+                'slot_start' => $slot['start_at'],
+                'slot_end' => $slot['end_at'],
+                'slot_lock' => $slot['start_at'],
+                'appointment_date' => $newStart->toDateString(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            throw new SlotUnavailableException('Slot baru saja dipesan pasien lain.');
+        }
+
+        return $appointment;
+    }
+
     public function cancel(Appointment $appointment): Appointment
     {
         $appointment->update([
@@ -48,5 +61,20 @@ class AppointmentService
         ]);
 
         return $appointment;
+    }
+
+    /**
+     * @return array{start: string, end: string, start_at: string, end_at: string}
+     */
+    private function findSlot(Doctor $doctor, CarbonImmutable $slotStart): array
+    {
+        $slot = collect($this->slotService->availableSlots($doctor, $slotStart))
+            ->firstWhere('start_at', $slotStart->format('Y-m-d H:i:s'));
+
+        if ($slot === null) {
+            throw new SlotUnavailableException('Slot tidak tersedia.');
+        }
+
+        return $slot;
     }
 }
