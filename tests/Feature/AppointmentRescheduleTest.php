@@ -25,7 +25,7 @@ class AppointmentRescheduleTest extends TestCase
     {
         parent::setUp();
 
-        $this->travelTo(Carbon::parse(self::MONDAY . ' 07:00:00'));
+        $this->travelTo(Carbon::parse(self::MONDAY.' 07:00:00'));
 
         $this->doctor = Doctor::factory()->create();
 
@@ -52,7 +52,7 @@ class AppointmentRescheduleTest extends TestCase
     {
         return $this->postJson('/api/v1/patient/appointments', [
             'doctor_id' => $this->doctor->id,
-            'slot_start' => self::MONDAY . ' ' . $time,
+            'slot_start' => self::MONDAY.' '.$time,
         ])
             ->assertCreated()
             ->json('data.id');
@@ -114,29 +114,29 @@ class AppointmentRescheduleTest extends TestCase
 
         $id = $this->book('10:00:00');
 
-        $this->reschedule($id, self::MONDAY . ' 11:00:00')
+        $this->reschedule($id, self::MONDAY.' 11:00:00')
             ->assertOk()
             ->assertJsonPath('data.status', 'booked')
             ->assertJsonPath(
                 'data.slot_start',
-                self::MONDAY . ' 11:00:00'
+                self::MONDAY.' 11:00:00'
             )
             ->assertJsonPath(
                 'data.slot_end',
-                self::MONDAY . ' 11:30:00'
+                self::MONDAY.' 11:30:00'
             );
 
         $this->assertDatabaseHas('appointments', [
             'id' => $id,
-            'slot_lock' => self::MONDAY . ' 11:00:00',
-            'appointment_date' => self::MONDAY . ' 00:00:00',
+            'slot_lock' => self::MONDAY.' 11:00:00',
+            'appointment_date' => self::MONDAY.' 00:00:00',
         ]);
 
         $this->assertDatabaseCount('appointments', 1);
 
         // Slot lama terbuka kembali, sedangkan slot baru terkunci.
         $this->getJson(
-            "/api/v1/doctors/{$this->doctor->id}/slots?date=" . self::MONDAY
+            "/api/v1/doctors/{$this->doctor->id}/slots?date=".self::MONDAY
         )
             ->assertOk()
             ->assertJsonCount(7, 'data.slots')
@@ -155,12 +155,12 @@ class AppointmentRescheduleTest extends TestCase
 
         $id = $this->book('10:00:00');
 
-        $this->reschedule($id, self::MONDAY . ' 11:00:00')
+        $this->reschedule($id, self::MONDAY.' 11:00:00')
             ->assertStatus(409);
 
         $this->assertDatabaseHas('appointments', [
             'id' => $id,
-            'slot_lock' => self::MONDAY . ' 10:00:00',
+            'slot_lock' => self::MONDAY.' 10:00:00',
             'status' => 'booked',
         ]);
     }
@@ -173,7 +173,7 @@ class AppointmentRescheduleTest extends TestCase
         $id = $this->book('10:00:00');
 
         // Jam tidak sesuai interval jadwal.
-        $this->reschedule($id, self::MONDAY . ' 10:10:00')
+        $this->reschedule($id, self::MONDAY.' 10:10:00')
             ->assertStatus(409);
 
         // Hari Selasa tidak memiliki jadwal dokter.
@@ -188,7 +188,7 @@ class AppointmentRescheduleTest extends TestCase
 
         $id = $this->book('10:00:00');
 
-        $this->reschedule($id, self::MONDAY . ' 06:00:00')
+        $this->reschedule($id, self::MONDAY.' 06:00:00')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('slot_start');
     }
@@ -200,7 +200,7 @@ class AppointmentRescheduleTest extends TestCase
 
         $id = $this->book('08:00:00');
 
-        $this->reschedule($id, self::MONDAY . ' 11:00:00')
+        $this->reschedule($id, self::MONDAY.' 11:00:00')
             ->assertForbidden()
             ->assertJsonPath(
                 'message',
@@ -217,7 +217,7 @@ class AppointmentRescheduleTest extends TestCase
 
         $this->cancel($id)->assertOk();
 
-        $this->reschedule($id, self::MONDAY . ' 11:00:00')
+        $this->reschedule($id, self::MONDAY.' 11:00:00')
             ->assertForbidden();
     }
 
@@ -231,13 +231,13 @@ class AppointmentRescheduleTest extends TestCase
         // Login sebagai pasien berbeda.
         $this->actingAsPatient();
 
-        $this->reschedule($id, self::MONDAY . ' 11:00:00')
+        $this->reschedule($id, self::MONDAY.' 11:00:00')
             ->assertNotFound();
 
         // Jadwal lama harus tetap tersimpan.
         $this->assertDatabaseHas('appointments', [
             'id' => $id,
-            'slot_lock' => self::MONDAY . ' 10:00:00',
+            'slot_lock' => self::MONDAY.' 10:00:00',
         ]);
     }
 }

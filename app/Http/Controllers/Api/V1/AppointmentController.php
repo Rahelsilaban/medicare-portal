@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RescheduleAppointmentRequest;
 use App\Http\Requests\StoreAppointmentRequest;
 use App\Http\Resources\AppointmentResource;
 use App\Models\Appointment;
@@ -14,7 +15,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
-use App\Http\Requests\RescheduleAppointmentRequest;
 
 class AppointmentController extends Controller
 {
@@ -70,14 +70,13 @@ class AppointmentController extends Controller
     }
 
     public function reschedule(RescheduleAppointmentRequest $request, Appointment $appointment): AppointmentResource
-{
-    Gate::authorize('reschedule', $appointment);
+    {
+        Gate::authorize('reschedule', $appointment);
 
-    $newStart = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $request->validated('slot_start'));
+        $newStart = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $request->validated('slot_start'));
 
-    $this->appointmentService->reschedule($appointment, $newStart);
+        $this->appointmentService->reschedule($appointment, $newStart);
 
-    return AppointmentResource::make($appointment->load(self::RELATIONS));
-}
-
+        return AppointmentResource::make($appointment->load(self::RELATIONS));
+    }
 }

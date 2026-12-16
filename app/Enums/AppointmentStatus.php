@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Enums;
-use App\Enums\AppointmentStatus;
 
 enum AppointmentStatus: string
 {
