@@ -12,7 +12,11 @@ use Illuminate\Support\Facades\Gate;
 
 class VisitController extends Controller
 {
-    private const RELATIONS = ['appointment:id,slot_start', 'doctor.user:id,name', 'doctor.specialization:id,name'];
+    private const RELATIONS = [
+        'appointment:id,slot_start',
+        'doctor.user:id,name',
+        'doctor.specialization:id,name',
+    ];
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -29,7 +33,13 @@ class VisitController extends Controller
     {
         Gate::authorize('view', $medicalRecord);
 
-        return VisitResource::make($medicalRecord->load([...self::RELATIONS, 'prescriptions.items']));
+        return VisitResource::make(
+            $medicalRecord->load([
+                ...self::RELATIONS,
+                'prescriptions.items',
+                'labResults',
+            ])
+        );
     }
 
     private function patientOf(Request $request): Patient

@@ -1,10 +1,11 @@
-
 <?php
 
+use App\Http\Controllers\Api\V1\AdminLabResultController;
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\Auth\EmailOtpController;
 use App\Http\Controllers\Api\V1\DoctorAppointmentController;
 use App\Http\Controllers\Api\V1\DoctorController;
+use App\Http\Controllers\Api\V1\LabResultController;
 use App\Http\Controllers\Api\V1\MedicalRecordController;
 use App\Http\Controllers\Api\V1\Patient\ProfileController;
 use App\Http\Controllers\Api\V1\VisitController;
@@ -35,7 +36,6 @@ Route::prefix('v1')->group(function () {
         ->middleware(['auth:sanctum', 'verified', 'role:doctor'])
         ->name('api.v1.doctor.')
         ->group(function () {
-
             Route::get('appointments', [DoctorAppointmentController::class, 'index'])
                 ->name('appointments.index');
 
@@ -52,7 +52,6 @@ Route::prefix('v1')->group(function () {
     Route::prefix('patient')
         ->middleware(['auth:sanctum', 'verified', 'role:patient'])
         ->group(function () {
-
             Route::get('profile', [ProfileController::class, 'show']);
             Route::put('profile', [ProfileController::class, 'update']);
 
@@ -85,12 +84,28 @@ Route::prefix('v1')->group(function () {
     // Doctor listing and available slots (patient access)
     Route::middleware(['auth:sanctum', 'verified', 'role:patient'])
         ->group(function () {
-
             Route::get('doctors', [DoctorController::class, 'index'])
                 ->name('api.v1.doctors.index');
 
             Route::get('doctors/{doctor}/slots', [DoctorController::class, 'slots'])
                 ->whereNumber('doctor')
                 ->name('api.v1.doctors.slots');
+        });
+
+    // Admin
+    Route::prefix('admin')
+        ->middleware(['auth:sanctum', 'verified', 'role:admin'])
+        ->name('api.v1.admin.')
+        ->group(function () {
+            Route::post('lab-results', [AdminLabResultController::class, 'store'])
+                ->name('lab-results.store');
+        });
+
+    // Lab Results download link
+    Route::middleware(['auth:sanctum', 'verified', 'throttle:30,1'])
+        ->group(function () {
+            Route::get('lab-results/{labResult}/download-link', [LabResultController::class, 'link'])
+                ->whereNumber('labResult')
+                ->name('api.v1.lab-results.link');
         });
 });
